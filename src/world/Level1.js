@@ -46,6 +46,21 @@ export class Level1 {
       { x: 1690, y: 470, radius: 86, speed: 2.7, angle: 0.5, label: "T-03" },
     ];
 
+    // Water current vents (non-lethal flow hazards that push the craft)
+    this.currents = [
+      { x: 520, y: 200, w: 90, h: 190, fx: 0, fy: 115, label: "FLOW" },
+      { x: 1410, y: 260, w: 120, h: 160, fx: -95, fy: 0, label: "FLOW" },
+      { x: 1840, y: 110, w: 90, h: 210, fx: 0, fy: 125, label: "FLOW" },
+    ];
+
+    // Painted facility landmarks for instant spatial orientation
+    this.landmarks = [
+      { x: 190, y: 120, title: "SEC-01", sub: "INTAKE GATE" },
+      { x: 960, y: 112, title: "SEC-02", sub: "TURBINE HALL" },
+      { x: 1480, y: 112, title: "SEC-03", sub: "CONDUIT PASS" },
+      { x: 2070, y: 120, title: "SEC-04", sub: "AIRLOCK APPROACH" },
+    ];
+
     // Readable safe route waypoints (lit guide line + pulsing beacons)
     this.safeRoute = [
       { x: 140, y: 360 },
@@ -104,8 +119,14 @@ export class Level1 {
       ctx.fillStyle = "rgba(3, 18, 29, 0.55)";
     }
 
+    // 2.5. Painted facility landmarks
+    this._renderLandmarks(ctx, startX, endX);
+
     // 3. Readable safe route (dashed illuminated corridor + guide beacons)
     this._renderSafeRoute(ctx, time);
+
+    // 3.5. Water current vents (flow hazards)
+    this._renderCurrents(ctx, startX, endX, time);
 
     // 4. Hydroelectric turbine bays
     for (const t of this.turbines) {
@@ -124,6 +145,62 @@ export class Level1 {
 
     // 7. Exit airlock beacon
     this._renderExit(ctx, time);
+  }
+
+  _renderLandmarks(ctx, startX, endX) {
+    ctx.save();
+    for (const lm of this.landmarks) {
+      if (lm.x < startX - 180 || lm.x > endX + 180) continue;
+      ctx.fillStyle = "rgba(125, 211, 252, 0.22)";
+      ctx.font = "800 32px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(lm.title, lm.x, lm.y);
+
+      ctx.fillStyle = "rgba(148, 163, 184, 0.36)";
+      ctx.font = "600 13px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillText(lm.sub, lm.x, lm.y + 18);
+    }
+    ctx.restore();
+  }
+
+  _renderCurrents(ctx, startX, endX, time) {
+    ctx.save();
+    for (const c of this.currents) {
+      if (c.x + c.w < startX || c.x > endX) continue;
+      ctx.fillStyle = "rgba(56, 189, 248, 0.08)";
+      ctx.fillRect(c.x, c.y, c.w, c.h);
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.28)";
+      ctx.setLineDash([6, 6]);
+      ctx.strokeRect(c.x, c.y, c.w, c.h);
+      ctx.setLineDash([]);
+
+      // Animated directional flow streaks
+      ctx.strokeStyle = "rgba(186, 230, 253, 0.45)";
+      ctx.lineWidth = 2;
+      const vertical = Math.abs(c.fy) > Math.abs(c.fx);
+      const count = 4;
+      for (let i = 0; i < count; i++) {
+        const offset = ((time * 90 + i * 42) % (vertical ? c.h : c.w));
+        if (vertical) {
+          const x = c.x + ((i + 0.5) * c.w) / count;
+          const y = c.fy > 0 ? c.y + offset : c.y + c.h - offset;
+          ctx.beginPath();
+          ctx.moveTo(x - 6, y - 6);
+          ctx.lineTo(x, y + 4);
+          ctx.lineTo(x + 6, y - 6);
+          ctx.stroke();
+        } else {
+          const y = c.y + ((i + 0.5) * c.h) / count;
+          const x = c.fx > 0 ? c.x + offset : c.x + c.w - offset;
+          ctx.beginPath();
+          ctx.moveTo(x + 6, y - 6);
+          ctx.lineTo(x - 4, y);
+          ctx.lineTo(x + 6, y + 6);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
   }
 
   _renderSafeRoute(ctx, time) {

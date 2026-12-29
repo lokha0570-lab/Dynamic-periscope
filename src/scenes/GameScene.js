@@ -126,6 +126,8 @@ export class GameScene {
       progress,
       elapsed: this.time,
       muted: this.game.audio.muted,
+      level: this.level,
+      player: this.player,
     });
   }
 }

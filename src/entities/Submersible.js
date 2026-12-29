@@ -116,6 +116,16 @@ export class Submersible {
       }
     }
 
+    // Apply gentle current vent forces (non-lethal directional push)
+    if (level.currents) {
+      for (const c of level.currents) {
+        if (this.x > c.x && this.x < c.x + c.w && this.y > c.y && this.y < c.y + c.h) {
+          this.vx += c.fx * dt;
+          this.vy += c.fy * dt;
+        }
+      }
+    }
+
     // Check turbine hazard collision
     for (const t of level.turbines) {
       const dx = this.x - t.x;
