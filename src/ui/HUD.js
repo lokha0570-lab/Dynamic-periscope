@@ -1,6 +1,6 @@
 export class HUD {
   render(ctx, width, height, state) {
-    const { levelLabel, hull, progress, elapsed, muted, level, player } = state;
+    const { levelLabel, hull, progress, elapsed, muted, level, player, visibility = 0, isExposed = false } = state;
 
     ctx.save();
     ctx.font = "600 13px ui-monospace, SFMono-Regular, Menlo, monospace";
@@ -88,6 +88,25 @@ export class HUD {
       ctx.arc(mx + player.x * sx, my + player.y * sy, 3.2, 0, Math.PI * 2);
       ctx.fill();
     }
+
+    // Visibility meter bar (just below minimap)
+    const vw = 260;
+    const vh = 16;
+    const vx = width / 2 - vw / 2;
+    const vy = 60;
+    ctx.fillStyle = "rgba(2, 6, 23, 0.78)";
+    ctx.fillRect(vx, vy, vw, vh);
+    const visColor = visibility >= 0.75 ? "#ef4444" : isExposed || visibility > 0.2 ? "#f59e0b" : "#22c55e";
+    ctx.fillStyle = visColor;
+    ctx.fillRect(vx + 2, vy + 2, (vw - 4) * Math.max(0, Math.min(1, visibility)), vh - 4);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+    ctx.strokeRect(vx, vy, vw, vh);
+
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.textAlign = "center";
+    const visState = visibility >= 0.75 ? "DETECTED!" : isExposed ? "EXPOSED" : visibility > 0.05 ? "HIDING" : "HIDDEN";
+    ctx.fillText(`VISIBILITY ${Math.round(visibility * 100)}% • ${visState}`, width / 2, vy + 12);
 
     ctx.restore();
   }

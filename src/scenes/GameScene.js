@@ -115,6 +115,18 @@ export class GameScene {
     // Player submersible
     this.player.render(ctx);
 
+    // Clear exposure / hiding feedback right above player
+    if (this.level.isExposed || (this.level.visibility || 0) > 0.05) {
+      const vis = this.level.visibility || 0;
+      ctx.save();
+      ctx.textAlign = "center";
+      ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = vis >= 0.75 ? "#f87171" : this.level.isExposed ? "#fbbf24" : "#86efac";
+      const label = vis >= 0.75 ? "DETECTED!" : this.level.isExposed ? "EXPOSED" : "HIDING...";
+      ctx.fillText(label, this.player.x, this.player.y - 34);
+      ctx.restore();
+    }
+
     ctx.restore();
 
     // HUD
@@ -130,6 +142,8 @@ export class GameScene {
       muted: this.game.audio.muted,
       level: this.level,
       player: this.player,
+      visibility: this.level.visibility || 0,
+      isExposed: Boolean(this.level.isExposed),
     });
   }
 }

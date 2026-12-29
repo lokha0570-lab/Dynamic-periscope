@@ -154,8 +154,9 @@ export class Level1 {
       t.angle += t.speed * dt;
     }
 
-    // Update rotating spotlight hazards & check player visibility
+    // Update rotating spotlight hazards & compute consistent visibility (0..1)
     let spottedHit = false;
+    let inAnyBeam = false;
     for (const sl of this.sweepingLights) {
       sl.phase += dt * sl.speed;
       sl.angle = sl.baseAngle + Math.sin(sl.phase) * sl.swing;
@@ -172,15 +173,25 @@ export class Level1 {
           while (diff < -Math.PI) diff += Math.PI * 2;
           if (Math.abs(diff) <= sl.halfAngle) {
             sl.detected = true;
-            if (player.invulnTimer <= 0) {
-              player.hull = Math.max(0, player.hull - 1);
-              player.invulnTimer = 1.4;
-              spottedHit = true;
-            }
+            inAnyBeam = true;
           }
         }
       }
     }
+
+    if (typeof this.visibility !== "number") this.visibility = 0;
+    if (inAnyBeam) {
+      this.visibility = Math.min(1, this.visibility + 1.35 * dt);
+      if (this.visibility >= 1 && player && player.invulnTimer <= 0) {
+        player.hull = Math.max(0, player.hull - 1);
+        player.invulnTimer = 1.4;
+        this.visibility = 0.35;
+        spottedHit = true;
+      }
+    } else {
+      this.visibility = Math.max(0, this.visibility - 0.9 * dt);
+    }
+    this.isExposed = inAnyBeam;
 
     // Interactive Prism / Periscope spotlight redirection
     const sp = this.spotlight;
