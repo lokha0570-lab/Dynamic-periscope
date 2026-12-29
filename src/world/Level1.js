@@ -61,6 +61,25 @@ export class Level1 {
       { x: 2070, y: 120, title: "SEC-04", sub: "AIRLOCK APPROACH" },
     ];
 
+    // Interactive Prism / Periscope Spotlight Mechanism (SEC-03)
+    this.spotlight = {
+      sourceX: 1290,
+      sourceY: 420,
+      prismX: 1520,
+      prismY: 420,
+      prismRadius: 34,
+      interactRadius: 96,
+      // Beam direction angle (radians): 0 = right, -PI/2 = up, PI/2 = down
+      beamAngle: 0,
+      targetX: 1520,
+      targetY: 165,
+      sensorRadius: 26,
+      activated: false,
+      engaged: false,
+      beamEndX: 1760,
+      beamEndY: 420,
+    };
+
     // Interactive Flywheel Assembly linked to the Approach Sluice Gate
     this.flywheel = {
       x: 1845,
@@ -102,9 +121,42 @@ export class Level1 {
     }
   }
 
-  update(dt, player = null, spinPressed = false) {
+  update(dt, player = null, spinPressed = false, prismDir = 0) {
     for (const t of this.turbines) {
       t.angle += t.speed * dt;
+    }
+
+    // Interactive Prism / Periscope spotlight redirection
+    const sp = this.spotlight;
+    sp.engaged = false;
+    if (player) {
+      const dist = Math.hypot(player.x - sp.prismX, player.y - sp.prismY);
+      sp.engaged = dist <= sp.interactRadius;
+      if (sp.engaged && prismDir !== 0) {
+        sp.beamAngle += prismDir * 1.9 * dt;
+      }
+    }
+    const maxLen = 420;
+    const dx = Math.cos(sp.beamAngle);
+    const dy = Math.sin(sp.beamAngle);
+    sp.beamEndX = sp.prismX + dx * maxLen;
+    sp.beamEndY = sp.prismY + dy * maxLen;
+
+    // Check if redirected beam intersects the optical sensor
+    const sx = sp.targetX - sp.prismX;
+    const sy = sp.targetY - sp.prismY;
+    const proj = sx * dx + sy * dy;
+    if (proj > 0 && proj <= maxLen) {
+      const closestX = sp.prismX + dx * proj;
+      const closestY = sp.prismY + dy * proj;
+      const perpDist = Math.hypot(sp.targetX - closestX, sp.targetY - closestY);
+      sp.activated = perpDist <= sp.sensorRadius;
+      if (sp.activated) {
+        sp.beamEndX = sp.targetX;
+        sp.beamEndY = sp.targetY;
+      }
+    } else {
+      sp.activated = false;
     }
 
     // Interactive flywheel physics
@@ -192,7 +244,8 @@ export class Level1 {
       this._renderObstacle(ctx, obs);
     }
 
-    // 6.5. Interactive Flywheel Assembly & linked Sluice Gate
+    // 6.5. Interactive Prism Spotlight, Flywheel Assembly & linked Sluice Gate
+    this._renderPrismSpotlight(ctx, time);
     this._renderFlywheel(ctx, time);
     this._renderSluiceGate(ctx);
 
@@ -418,6 +471,102 @@ export class Level1 {
       ctx.fillRect(obs.x, obs.y, obs.w, 5);
       ctx.fillRect(obs.x, obs.y + obs.h - 5, obs.w, 5);
     }
+    ctx.restore();
+  }
+
+  _renderPrismSpotlight(ctx, time) {
+    const sp = this.spotlight;
+    ctx.save();
+
+    // Incoming spotlight beam from source to prism
+    ctx.strokeStyle = "rgba(253, 224, 71, 0.25)";
+    ctx.lineWidth = 18;
+    ctx.beginPath();
+    ctx.moveTo(sp.sourceX, sp.sourceY);
+    ctx.lineTo(sp.prismX, sp.prismY);
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(254, 240, 138, 0.85)";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // Redirected beam from prism
+    ctx.strokeStyle = sp.activated ? "rgba(74, 222, 128, 0.28)" : "rgba(253, 224, 71, 0.22)";
+    ctx.lineWidth = 16;
+    ctx.beginPath();
+    ctx.moveTo(sp.prismX, sp.prismY);
+    ctx.lineTo(sp.beamEndX, sp.beamEndY);
+    ctx.stroke();
+
+    ctx.strokeStyle = sp.activated ? "#4ade80" : "#fef08a";
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+
+    // Spotlight emitter housing
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(sp.sourceX - 10, sp.sourceY - 14, 20, 28);
+    ctx.fillStyle = "#fef08a";
+    ctx.beginPath();
+    ctx.arc(sp.sourceX + 10, sp.sourceY, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Optical sensor target
+    const pulse = 0.65 + 0.35 * Math.sin(time * 4);
+    ctx.fillStyle = sp.activated
+      ? `rgba(74, 222, 128, ${(0.35 * pulse).toFixed(2)})`
+      : "rgba(148, 163, 184, 0.16)";
+    ctx.beginPath();
+    ctx.arc(sp.targetX, sp.targetY, sp.sensorRadius + 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = sp.activated ? "#4ade80" : "#94a3b8";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(sp.targetX, sp.targetY, sp.sensorRadius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = sp.activated ? "#86efac" : "#cbd5e1";
+    ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(sp.activated ? "SENSOR LOCKED" : "OPTICAL SENSOR", sp.targetX, sp.targetY - sp.sensorRadius - 10);
+
+    // Prism interaction ring
+    if (sp.engaged) {
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sp.prismX, sp.prismY, sp.interactRadius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Rotatable crystal prism
+    ctx.translate(sp.prismX, sp.prismY);
+    ctx.save();
+    ctx.rotate(sp.beamAngle);
+    ctx.fillStyle = sp.activated ? "rgba(74, 222, 128, 0.45)" : "rgba(186, 230, 253, 0.45)";
+    ctx.strokeStyle = sp.activated ? "#86efac" : "#7dd3fc";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(22, 0);
+    ctx.lineTo(-16, -20);
+    ctx.lineTo(-16, 20);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.textAlign = "center";
+    ctx.font = "700 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+    if (sp.activated) {
+      ctx.fillStyle = "#4ade80";
+      ctx.fillText("BEAM ALIGNED", 0, -sp.prismRadius - 12);
+    } else if (sp.engaged) {
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillText("HOLD Q / E: AIM PRISM", 0, -sp.prismRadius - 12);
+    } else {
+      ctx.fillStyle = "#7dd3fc";
+      ctx.fillText("PRISM", 0, -sp.prismRadius - 12);
+    }
+
     ctx.restore();
   }
 
