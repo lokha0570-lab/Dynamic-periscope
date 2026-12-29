@@ -61,6 +61,32 @@ export class Level1 {
       { x: 2070, y: 120, title: "SEC-04", sub: "AIRLOCK APPROACH" },
     ];
 
+    // Predictable Sentry Patrol Drones (clear dashed path + forward vision cone)
+    this.sentries = [
+      {
+        x1: 1000, y1: 210,
+        x2: 1210, y2: 210,
+        x: 1000, y: 210,
+        speed: 78,
+        dir: 1,
+        facing: 1,
+        range: 175,
+        halfAngle: 0.34,
+        detected: false,
+      },
+      {
+        x1: 1470, y1: 585,
+        x2: 1780, y2: 585,
+        x: 1780, y: 585,
+        speed: 88,
+        dir: -1,
+        facing: -1,
+        range: 185,
+        halfAngle: 0.32,
+        detected: false,
+      },
+    ];
+
     // Rotating Spotlight Hazards (sweeping visibility cones)
     this.sweepingLights = [
       {
@@ -173,6 +199,42 @@ export class Level1 {
           while (diff < -Math.PI) diff += Math.PI * 2;
           if (Math.abs(diff) <= sl.halfAngle) {
             sl.detected = true;
+            inAnyBeam = true;
+          }
+        }
+      }
+    }
+
+    // Update predictable sentry patrols & check forward vision cone
+    for (const s of this.sentries) {
+      const targetX = s.dir > 0 ? s.x2 : s.x1;
+      const targetY = s.dir > 0 ? s.y2 : s.y1;
+      const pdx = targetX - s.x;
+      const pdy = targetY - s.y;
+      const pdist = Math.hypot(pdx, pdy);
+      if (pdist <= s.speed * dt) {
+        s.x = targetX;
+        s.y = targetY;
+        s.dir *= -1;
+      } else {
+        s.x += (pdx / pdist) * s.speed * dt;
+        s.y += (pdy / pdist) * s.speed * dt;
+      }
+      s.facing = s.dir;
+      s.detected = false;
+
+      if (player) {
+        const dx = player.x - s.x;
+        const dy = player.y - s.y;
+        const dist = Math.hypot(dx, dy);
+        const coneAngle = s.facing > 0 ? 0 : Math.PI;
+        if (dist <= s.range) {
+          const toPlayer = Math.atan2(dy, dx);
+          let diff = toPlayer - coneAngle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          if (Math.abs(diff) <= s.halfAngle) {
+            s.detected = true;
             inAnyBeam = true;
           }
         }
@@ -301,6 +363,9 @@ export class Level1 {
     // 3.7. Rotating sweeping spotlight hazards
     this._renderSweepingLights(ctx, startX, endX);
 
+    // 3.8. Predictable sentry patrol drones
+    this._renderSentries(ctx, startX, endX);
+
     // 4. Hydroelectric turbine bays
     for (const t of this.turbines) {
       if (t.x + t.radius < startX - 60 || t.x - t.radius > endX + 60) continue;
@@ -377,6 +442,62 @@ export class Level1 {
           ctx.stroke();
         }
       }
+    }
+    ctx.restore();
+  }
+
+  _renderSentries(ctx, startX, endX) {
+    ctx.save();
+    for (const s of this.sentries) {
+      if (Math.max(s.x1, s.x2) + s.range < startX || Math.min(s.x1, s.x2) - s.range > endX) continue;
+
+      // Dashed patrol track line
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.3)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 8]);
+      ctx.beginPath();
+      ctx.moveTo(s.x1, s.y1);
+      ctx.lineTo(s.x2, s.y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Forward vision cone
+      const coneAngle = s.facing > 0 ? 0 : Math.PI;
+      const a1 = coneAngle - s.halfAngle;
+      const a2 = coneAngle + s.halfAngle;
+      ctx.fillStyle = s.detected ? "rgba(248, 113, 113, 0.35)" : "rgba(251, 191, 36, 0.18)";
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.arc(s.x, s.y, s.range, a1, a2);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = s.detected ? "rgba(248, 113, 113, 0.75)" : "rgba(251, 191, 36, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x + Math.cos(a1) * s.range, s.y + Math.sin(a1) * s.range);
+      ctx.moveTo(s.x, s.y);
+      ctx.lineTo(s.x + Math.cos(a2) * s.range, s.y + Math.sin(a2) * s.range);
+      ctx.stroke();
+
+      // Sentry drone body
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.arc(0, 0, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = s.detected ? "#f87171" : "#fbbf24";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Directional scanner eye
+      ctx.fillStyle = s.detected ? "#ef4444" : "#fbbf24";
+      ctx.beginPath();
+      ctx.arc(s.facing * 7, 0, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
     ctx.restore();
   }

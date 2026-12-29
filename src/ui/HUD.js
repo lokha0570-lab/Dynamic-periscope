@@ -73,6 +73,16 @@ export class HUD {
         ctx.fill();
       }
 
+      // Sentry patrols
+      if (level.sentries) {
+        ctx.fillStyle = "#f87171";
+        for (const s of level.sentries) {
+          ctx.beginPath();
+          ctx.arc(mx + s.x * sx, my + s.y * sy, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
       // Exit airlock
       ctx.fillStyle = "#4ade80";
       ctx.fillRect(
