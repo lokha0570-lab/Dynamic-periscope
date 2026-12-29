@@ -9,7 +9,11 @@ export class Submersible {
     this.drag = 0.92;
     this.maxSpeed = 280;
     this.facing = 1;
+    this.facingScale = 1; // smooth horizontal flip interpolation
     this.tilt = 0;
+    this.bobPhase = 0;
+    this.wake = [];
+    this.wakeTimer = 0;
     this.hull = 3;
     this.torque = 0; // 0..1 environmental pressure / drive load
     this.overloaded = false;
@@ -43,9 +47,11 @@ export class Submersible {
     if (ax === 0 && Math.abs(this.vx) < 2) this.vx = 0;
     if (ay === 0 && Math.abs(this.vy) < 2) this.vy = 0;
 
-    // Smooth vertical tilt matching movement direction
+    // Smooth vertical tilt & gentle idle bobbing
     const targetTilt = (this.vy / this.maxSpeed) * 0.22;
     this.tilt += (targetTilt - this.tilt) * Math.min(1, dt * 10);
+    this.facingScale += (this.facing - this.facingScale) * Math.min(1, dt * 12);
+    this.bobPhase += dt * 2.6;
 
     // Clamp max speed
     const speed = Math.hypot(this.vx, this.vy);
@@ -54,6 +60,24 @@ export class Submersible {
       this.vx *= s;
       this.vy *= s;
     }
+
+    // Subtle trailing thrust bubbles when moving
+    this.wakeTimer -= dt;
+    if (speed > 28 && this.wakeTimer <= 0) {
+      this.wakeTimer = Math.max(0.04, 0.14 - (speed / this.maxSpeed) * 0.09);
+      this.wake.push({
+        x: this.x - this.facing * 24,
+        y: this.y + (Math.random() - 0.5) * 8,
+        r: 2 + Math.random() * 2.5,
+        life: 0.45,
+        maxLife: 0.45,
+      });
+    }
+    for (const p of this.wake) {
+      p.y -= 18 * dt;
+      p.life -= dt;
+    }
+    this.wake = this.wake.filter((p) => p.life > 0);
 
     this.x += this.vx * dt;
     this.y += this.vy * dt;
@@ -193,12 +217,24 @@ export class Submersible {
   }
 
   render(ctx) {
+    // Draw soft trailing thrust bubbles behind craft
+    for (const p of this.wake) {
+      ctx.save();
+      ctx.globalAlpha = (p.life / p.maxLife) * 0.45;
+      ctx.fillStyle = "#bae6fd";
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const idleBob = Math.sin(this.bobPhase) * 2.2;
     ctx.save();
-    ctx.translate(this.x, this.y);
+    ctx.translate(this.x, this.y + idleBob);
 
     // Subtle headlight cone
     ctx.save();
-    ctx.scale(this.facing, 1);
+    ctx.scale(this.facingScale >= 0 ? Math.max(0.15, this.facingScale) : Math.min(-0.15, this.facingScale), 1);
     const beamGrad = ctx.createRadialGradient(18, 0, 4, 18, 0, 170);
     beamGrad.addColorStop(0, "rgba(186, 230, 253, 0.28)");
     beamGrad.addColorStop(1, "rgba(186, 230, 253, 0)");
@@ -216,8 +252,8 @@ export class Submersible {
       ctx.globalAlpha = 0.45;
     }
 
-    ctx.scale(this.facing, 1);
-    ctx.rotate(this.tilt * this.facing);
+    ctx.scale(this.facingScale >= 0 ? Math.max(0.15, this.facingScale) : Math.min(-0.15, this.facingScale), 1);
+    ctx.rotate(this.tilt * (this.facingScale >= 0 ? 1 : -1));
 
     // Propeller
     const propH = 8 + Math.sin(this.propPhase) * 4;

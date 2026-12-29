@@ -211,7 +211,10 @@ export class Level1 {
     let inAnyBeam = false;
     for (const sl of this.sweepingLights) {
       sl.phase += dt * sl.speed;
-      sl.angle = sl.baseAngle + Math.sin(sl.phase) * sl.swing;
+      // Smooth eased pendulum sweep with gentle dwell at ends for readable timing
+      const s = Math.sin(sl.phase);
+      const eased = Math.sign(s) * Math.pow(Math.abs(s), 0.85);
+      sl.angle = sl.baseAngle + eased * sl.swing;
       sl.detected = false;
 
       if (player) {
