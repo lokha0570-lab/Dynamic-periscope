@@ -1,4 +1,5 @@
 import { Level1 } from "../world/Level1.js";
+import { Level2 } from "../world/Level2.js";
 import { Submersible } from "../entities/Submersible.js";
 import { HUD } from "../ui/HUD.js";
 
@@ -7,8 +8,9 @@ export class GameScene {
     this.hud = new HUD();
   }
 
-  enter() {
-    this.level = new Level1();
+  enter(params = {}) {
+    this.levelNum = params.level || 1;
+    this.level = this.levelNum === 2 ? new Level2() : new Level1();
     this.player = new Submersible(this.level.spawn.x, this.level.spawn.y);
     this.cameraX = 0;
     this.cameraY = 0;
@@ -87,6 +89,7 @@ export class GameScene {
         sunk: this.player.hull,
         objectivesDone: objDone,
         objectivesTotal: 4,
+        levelNum: this.levelNum,
         won: true,
       });
       return;
@@ -102,6 +105,7 @@ export class GameScene {
         sunk: 0,
         objectivesDone: objDone,
         objectivesTotal: 4,
+        levelNum: this.levelNum,
         won: false,
       });
     }
@@ -155,7 +159,7 @@ export class GameScene {
     ];
 
     this.hud.render(ctx, width, height, {
-      levelLabel: "LVL 1: HYDRO FACILITY",
+      levelLabel: this.levelNum === 2 ? "LVL 2: SPLIT LANES" : "LVL 1: HYDRO FACILITY",
       hull: this.player.hull,
       torque: this.player.torque,
       overloaded: this.player.overloaded,

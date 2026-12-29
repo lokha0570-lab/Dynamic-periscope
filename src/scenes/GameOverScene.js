@@ -4,14 +4,19 @@ export class GameOverScene {
     this.sunk = params.sunk || 0;
     this.objectivesDone = params.objectivesDone ?? 0;
     this.objectivesTotal = params.objectivesTotal ?? 4;
+    this.levelNum = params.levelNum || 1;
     this.won = Boolean(params.won);
   }
 
   update() {
     const { input, scenes, audio } = this.game;
-    if (input.wasPressed(["Enter", "Space", "KeyR"])) {
+    if (input.wasPressed(["Enter", "Space"])) {
       audio.playClick();
-      scenes.switch("game");
+      const nextLevel = this.won && this.levelNum === 1 ? 2 : this.levelNum;
+      scenes.switch("game", { level: nextLevel });
+    } else if (input.wasPressed("KeyR")) {
+      audio.playClick();
+      scenes.switch("game", { level: this.levelNum });
     } else if (input.wasPressed("Escape")) {
       audio.playClick();
       scenes.switch("menu");
@@ -39,7 +44,11 @@ export class GameOverScene {
     ctx.fillStyle = this.won ? "#86efac" : "#f87171";
     ctx.font = "600 15px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.fillText(
-      this.won ? "NEXT STAGE READY: STAGE 2 — DEEP RESERVOIR" : "STATUS: RETRY LEVEL 1",
+      this.won
+        ? this.levelNum === 1
+          ? "PRESS ENTER FOR LEVEL 2: SPLIT LANES"
+          : "ALL STAGES CLEARED — PRESS ENTER TO REPLAY"
+        : `STATUS: RETRY LEVEL ${this.levelNum}`,
       width / 2,
       height / 2 + 80
     );
