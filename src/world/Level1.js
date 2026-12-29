@@ -1005,9 +1005,17 @@ export class Level1 {
     ctx.arc(0, 0, fw.radius + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * charge);
     ctx.stroke();
 
-    // Rotating flywheel spokes & rim
+    // Rotating flywheel spokes, rim & speed motion streaks
     ctx.save();
     ctx.rotate(fw.angle);
+    if (fw.angularVel > 1.2) {
+      const blurAlpha = Math.min(0.45, fw.angularVel / fw.maxAngularVel * 0.45);
+      ctx.strokeStyle = charge >= 1 ? `rgba(134, 239, 172, ${blurAlpha.toFixed(2)})` : `rgba(251, 191, 36, ${blurAlpha.toFixed(2)})`;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, fw.radius - 13, 0, Math.PI * 1.4);
+      ctx.stroke();
+    }
     ctx.strokeStyle = "#94a3b8";
     ctx.lineWidth = 7;
     ctx.beginPath();
