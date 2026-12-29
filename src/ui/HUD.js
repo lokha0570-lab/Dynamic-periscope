@@ -12,6 +12,7 @@ export class HUD {
       player,
       visibility = 0,
       isExposed = false,
+      objectives = [],
     } = state;
 
     ctx.save();
@@ -145,6 +146,29 @@ export class HUD {
     ctx.textAlign = "center";
     const visState = visibility >= 0.75 ? "DETECTED!" : isExposed ? "EXPOSED" : visibility > 0.05 ? "HIDING" : "HIDDEN";
     ctx.fillText(`VISIBILITY ${Math.round(visibility * 100)}% • ${visState}`, width / 2, vy + 12);
+
+    // Compact mission objectives panel (top-right, under Route/Time)
+    if (objectives.length > 0) {
+      const ox = width - 234;
+      const oy = 74;
+      const ow = 220;
+      const oh = 22 + objectives.length * 16;
+      ctx.fillStyle = "rgba(2, 6, 23, 0.72)";
+      ctx.fillRect(ox, oy, ow, oh);
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+      ctx.strokeRect(ox, oy, ow, oh);
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#7dd3fc";
+      ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+      const doneCount = objectives.filter((o) => o.done).length;
+      ctx.fillText(`OBJECTIVES (${doneCount}/${objectives.length})`, ox + 10, oy + 14);
+
+      objectives.forEach((obj, i) => {
+        ctx.fillStyle = obj.done ? "#4ade80" : "#cbd5e1";
+        ctx.fillText(`${obj.done ? "✓" : "○"} ${obj.label}`, ox + 10, oy + 30 + i * 16);
+      });
+    }
 
     ctx.restore();
   }

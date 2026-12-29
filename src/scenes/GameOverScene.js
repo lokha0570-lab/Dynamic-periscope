@@ -2,8 +2,8 @@ export class GameOverScene {
   enter(params = {}) {
     this.score = params.score || 0;
     this.sunk = params.sunk || 0;
-    this.shotsFired = params.shotsFired || 0;
-    this.hits = params.hits || 0;
+    this.objectivesDone = params.objectivesDone ?? 0;
+    this.objectivesTotal = params.objectivesTotal ?? 4;
     this.won = Boolean(params.won);
   }
 
@@ -34,8 +34,15 @@ export class GameOverScene {
     ctx.fillStyle = "#e0f2fe";
     ctx.font = "600 20px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.fillText(`FINAL SCORE : ${this.score}`, width / 2, height / 2 - 20);
-    ctx.fillText(`HULL LEFT   : ${this.sunk} / 3`, width / 2, height / 2 + 16);
-    ctx.fillText(`STATUS      : ${this.won ? "CLEARED" : "FAILED"}`, width / 2, height / 2 + 52);
+    ctx.fillText(`HULL LEFT   : ${this.sunk} / 3`, width / 2, height / 2 + 12);
+    ctx.fillText(`OBJECTIVES  : ${this.objectivesDone} / ${this.objectivesTotal}`, width / 2, height / 2 + 44);
+    ctx.fillStyle = this.won ? "#86efac" : "#f87171";
+    ctx.font = "600 15px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillText(
+      this.won ? "NEXT STAGE READY: STAGE 2 — DEEP RESERVOIR" : "STATUS: RETRY LEVEL 1",
+      width / 2,
+      height / 2 + 80
+    );
 
     ctx.fillStyle = "#38bdf8";
     ctx.font = "600 16px ui-monospace, SFMono-Regular, Menlo, monospace";

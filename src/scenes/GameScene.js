@@ -77,22 +77,31 @@ export class GameScene {
 
     if (inExit) {
       this.game.audio.playWin();
+      const objDone =
+        (this.level.circuit && this.level.circuit.solved ? 1 : 0) +
+        (this.level.spotlight && this.level.spotlight.activated ? 1 : 0) +
+        (this.level.sluiceGate && this.level.sluiceGate.openProgress > 0.7 ? 1 : 0) +
+        1;
       scenes.switch("gameover", {
-        score: Math.round(Math.max(100, 1000 - this.time * 8 + this.player.hull * 150)),
+        score: Math.round(Math.max(100, 1000 - this.time * 6 + this.player.hull * 150 + objDone * 120)),
         sunk: this.player.hull,
-        shotsFired: 1,
-        hits: 1,
+        objectivesDone: objDone,
+        objectivesTotal: 4,
         won: true,
       });
       return;
     }
 
     if (this.player.hull <= 0) {
+      const objDone =
+        (this.level.circuit && this.level.circuit.solved ? 1 : 0) +
+        (this.level.spotlight && this.level.spotlight.activated ? 1 : 0) +
+        (this.level.sluiceGate && this.level.sluiceGate.openProgress > 0.7 ? 1 : 0);
       scenes.switch("gameover", {
-        score: Math.round((this.player.x / this.level.width) * 400),
+        score: Math.round((this.player.x / this.level.width) * 400 + objDone * 100),
         sunk: 0,
-        shotsFired: 1,
-        hits: 0,
+        objectivesDone: objDone,
+        objectivesTotal: 4,
         won: false,
       });
     }
@@ -138,6 +147,13 @@ export class GameScene {
       0,
       Math.min(1, (this.player.x - this.level.spawn.x) / (this.level.exit.x - this.level.spawn.x))
     );
+    const objectives = [
+      { label: "Power Circuit (F)", done: Boolean(this.level.circuit && this.level.circuit.solved) },
+      { label: "Align Prism (Q/E)", done: Boolean(this.level.spotlight && this.level.spotlight.activated) },
+      { label: "Open Gate (E/Space)", done: Boolean(this.level.sluiceGate && this.level.sluiceGate.openProgress > 0.7) },
+      { label: "Reach Exit Airlock", done: false },
+    ];
+
     this.hud.render(ctx, width, height, {
       levelLabel: "LVL 1: HYDRO FACILITY",
       hull: this.player.hull,
@@ -150,6 +166,7 @@ export class GameScene {
       player: this.player,
       visibility: this.level.visibility || 0,
       isExposed: Boolean(this.level.isExposed),
+      objectives,
     });
   }
 }
