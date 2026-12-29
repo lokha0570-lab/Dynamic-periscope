@@ -49,10 +49,22 @@ export class MenuScene {
     ctx.fillText("Navigate past spinning turbines & concrete bulkheads", width / 2, height / 2 + 6);
     ctx.fillText("Follow the illuminated cyan route to the Exit Airlock", width / 2, height / 2 + 30);
 
-    const alpha = 0.55 + 0.45 * Math.sin(this.pulse * 4);
-    ctx.fillStyle = `rgba(56, 189, 248, ${alpha.toFixed(2)})`;
-    ctx.font = "700 20px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillText("PRESS ENTER OR SPACE TO START", width / 2, height / 2 + 92);
+    // Styled Start button badge
+    const bw = 340;
+    const bh = 48;
+    const bx = width / 2 - bw / 2;
+    const by = height / 2 + 64;
+    const alpha = 0.72 + 0.28 * Math.sin(this.pulse * 4);
+
+    ctx.fillStyle = "rgba(14, 165, 233, 0.2)";
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeStyle = `rgba(56, 189, 248, ${alpha.toFixed(2)})`;
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(bx, by, bw, bh);
+
+    ctx.fillStyle = "#e0f2fe";
+    ctx.font = "700 18px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillText("PRESS ENTER OR SPACE TO START", width / 2, by + 30);
     ctx.restore();
   }
 }
