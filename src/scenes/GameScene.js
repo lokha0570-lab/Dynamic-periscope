@@ -16,6 +16,9 @@ export class GameScene {
     this.cameraX = 0;
     this.cameraY = 0;
     this.time = 0;
+    this.completing = false;
+    this.completeTimer = 0;
+    this.completeDuration = 0.9;
     this.bubbles = [];
     for (let i = 0; i < 36; i++) {
       this.bubbles.push({
@@ -38,6 +41,34 @@ export class GameScene {
     }
 
     this.time += dt;
+
+    // Play level completion animation before switching to summary screen
+    if (this.completing) {
+      this.completeTimer += dt;
+      this.game.audio.updateMovementSound(0);
+      const e = this.level.exit;
+      const tx = e.x + e.width / 2;
+      const ty = e.y + e.height / 2;
+      this.player.x += (tx - this.player.x) * Math.min(1, dt * 6);
+      this.player.y += (ty - this.player.y) * Math.min(1, dt * 6);
+      if (this.completeTimer >= this.completeDuration) {
+        const objDone =
+          (this.level.circuit && this.level.circuit.solved ? 1 : 0) +
+          (this.level.spotlight && this.level.spotlight.activated ? 1 : 0) +
+          (this.level.sluiceGate && this.level.sluiceGate.openProgress > 0.7 ? 1 : 0) +
+          1;
+        scenes.switch("gameover", {
+          score: Math.round(Math.max(100, 1000 - this.time * 6 + this.player.hull * 150 + objDone * 120)),
+          sunk: this.player.hull,
+          objectivesDone: objDone,
+          objectivesTotal: 4,
+          levelNum: this.levelNum,
+          won: true,
+        });
+      }
+      return;
+    }
+
     const spinPressed = input.isDown(["KeyE", "Space"]);
     const prismDir = (input.isDown("KeyE") ? 1 : 0) - (input.isDown("KeyQ") ? 1 : 0);
     const toggleCircuit = input.wasPressed("KeyF");
@@ -83,21 +114,10 @@ export class GameScene {
       this.player.y + this.player.radius > e.y &&
       this.player.y - this.player.radius < e.y + e.height;
 
-    if (inExit) {
+    if (inExit && !this.completing) {
+      this.completing = true;
+      this.completeTimer = 0;
       this.game.audio.playWin();
-      const objDone =
-        (this.level.circuit && this.level.circuit.solved ? 1 : 0) +
-        (this.level.spotlight && this.level.spotlight.activated ? 1 : 0) +
-        (this.level.sluiceGate && this.level.sluiceGate.openProgress > 0.7 ? 1 : 0) +
-        1;
-      scenes.switch("gameover", {
-        score: Math.round(Math.max(100, 1000 - this.time * 6 + this.player.hull * 150 + objDone * 120)),
-        sunk: this.player.hull,
-        objectivesDone: objDone,
-        objectivesTotal: 4,
-        levelNum: this.levelNum,
-        won: true,
-      });
       return;
     }
 
@@ -155,6 +175,25 @@ export class GameScene {
     }
 
     ctx.restore();
+
+    // Level completion glow ring & banner overlay
+    if (this.completing) {
+      const t = Math.min(1, this.completeTimer / this.completeDuration);
+      ctx.save();
+      ctx.fillStyle = `rgba(34, 197, 94, ${(t * 0.28).toFixed(2)})`;
+      ctx.fillRect(0, 0, width, height);
+      ctx.strokeStyle = `rgba(134, 239, 172, ${(1 - t).toFixed(2)})`;
+      ctx.lineWidth = 6 * (1 - t) + 1;
+      ctx.beginPath();
+      ctx.arc(width / 2, height / 2, 40 + t * 260, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#86efac";
+      ctx.font = "800 32px system-ui, -apple-system, sans-serif";
+      ctx.fillText(`LEVEL ${this.levelNum} COMPLETE`, width / 2, height / 2 + 10);
+      ctx.restore();
+    }
 
     // HUD
     const progress = Math.max(

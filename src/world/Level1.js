@@ -195,6 +195,7 @@ export class Level1 {
 
     // Update interactive electrical circuit puzzle
     if (this.circuit) {
+      const wasSolved = this.circuit.solved;
       let allOn = true;
       for (const node of this.circuit.nodes) {
         node.near = Boolean(player && Math.hypot(player.x - node.x, player.y - node.y) <= this.circuit.interactRadius);
@@ -204,6 +205,12 @@ export class Level1 {
         if (!node.on) allOn = false;
       }
       this.circuit.solved = allOn;
+      if (allOn && !wasSolved) {
+        this.circuit.pulse = 1.0; // trigger activation shockwave
+      }
+      if (this.circuit.pulse > 0) {
+        this.circuit.pulse = Math.max(0, this.circuit.pulse - dt * 1.4);
+      }
     }
 
     // Update rotating spotlight hazards & compute consistent visibility (0..1)
@@ -789,7 +796,21 @@ export class Level1 {
     ctx.textAlign = "center";
     ctx.fillText("GEN", c.gen.x, c.gen.y + 3);
 
-    // Relay box
+    // Relay box (glows brightly when energized)
+    if (c.solved) {
+      ctx.fillStyle = "rgba(74, 222, 128, 0.22)";
+      ctx.beginPath();
+      ctx.arc(c.relay.x, c.relay.y, 26 + Math.sin(time * 5) * 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (c.pulse > 0) {
+      const r = 20 + (1 - c.pulse) * 90;
+      ctx.strokeStyle = `rgba(74, 222, 128, ${c.pulse.toFixed(2)})`;
+      ctx.lineWidth = 4 * c.pulse;
+      ctx.beginPath();
+      ctx.arc(c.relay.x, c.relay.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.fillStyle = "#1e293b";
     ctx.fillRect(c.relay.x - 16, c.relay.y - 16, 32, 32);
     ctx.strokeStyle = c.solved ? "#4ade80" : "#f59e0b";
