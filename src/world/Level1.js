@@ -61,6 +61,34 @@ export class Level1 {
       { x: 2070, y: 120, title: "SEC-04", sub: "AIRLOCK APPROACH" },
     ];
 
+    // Rotating Spotlight Hazards (sweeping visibility cones)
+    this.sweepingLights = [
+      {
+        x: 740,
+        y: 66,
+        range: 340,
+        halfAngle: 0.22,
+        baseAngle: Math.PI / 2,
+        swing: 0.65,
+        speed: 1.05,
+        phase: 0,
+        angle: Math.PI / 2,
+        detected: false,
+      },
+      {
+        x: 1690,
+        y: 66,
+        range: 360,
+        halfAngle: 0.2,
+        baseAngle: Math.PI / 2,
+        swing: 0.72,
+        speed: 0.9,
+        phase: 1.8,
+        angle: Math.PI / 2,
+        detected: false,
+      },
+    ];
+
     // Interactive Prism / Periscope Spotlight Mechanism (SEC-03)
     this.spotlight = {
       sourceX: 1290,
@@ -126,6 +154,34 @@ export class Level1 {
       t.angle += t.speed * dt;
     }
 
+    // Update rotating spotlight hazards & check player visibility
+    let spottedHit = false;
+    for (const sl of this.sweepingLights) {
+      sl.phase += dt * sl.speed;
+      sl.angle = sl.baseAngle + Math.sin(sl.phase) * sl.swing;
+      sl.detected = false;
+
+      if (player) {
+        const dx = player.x - sl.x;
+        const dy = player.y - sl.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= sl.range) {
+          const toPlayer = Math.atan2(dy, dx);
+          let diff = toPlayer - sl.angle;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          if (Math.abs(diff) <= sl.halfAngle) {
+            sl.detected = true;
+            if (player.invulnTimer <= 0) {
+              player.hull = Math.max(0, player.hull - 1);
+              player.invulnTimer = 1.4;
+              spottedHit = true;
+            }
+          }
+        }
+      }
+    }
+
     // Interactive Prism / Periscope spotlight redirection
     const sp = this.spotlight;
     sp.engaged = false;
@@ -178,6 +234,8 @@ export class Level1 {
     const targetOpen = fw.angularVel >= fw.openThreshold ? 1 : Math.min(0.15, fw.angularVel / fw.openThreshold * 0.15);
     sg.openProgress += (targetOpen - sg.openProgress) * Math.min(1, dt * (targetOpen > sg.openProgress ? 2.8 : 0.9));
     sg.h = Math.max(0, sg.closedH * (1 - sg.openProgress));
+
+    return spottedHit;
   }
 
   /** Returns solid obstacles including the sluice gate when closed. */
@@ -228,6 +286,9 @@ export class Level1 {
 
     // 3.5. Water current vents (flow hazards)
     this._renderCurrents(ctx, startX, endX, time);
+
+    // 3.7. Rotating sweeping spotlight hazards
+    this._renderSweepingLights(ctx, startX, endX);
 
     // 4. Hydroelectric turbine bays
     for (const t of this.turbines) {
@@ -305,6 +366,61 @@ export class Level1 {
           ctx.stroke();
         }
       }
+    }
+    ctx.restore();
+  }
+
+  _renderSweepingLights(ctx, startX, endX) {
+    ctx.save();
+    for (const sl of this.sweepingLights) {
+      if (sl.x + sl.range < startX || sl.x - sl.range > endX) continue;
+
+      // Dashed sweep arc showing readable direction & timing range
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.25)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([6, 8]);
+      ctx.beginPath();
+      ctx.arc(sl.x, sl.y, sl.range, sl.baseAngle - sl.swing, sl.baseAngle + sl.swing);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Sweeping light cone
+      const a1 = sl.angle - sl.halfAngle;
+      const a2 = sl.angle + sl.halfAngle;
+      const grad = ctx.createRadialGradient(sl.x, sl.y, 10, sl.x, sl.y, sl.range);
+      if (sl.detected) {
+        grad.addColorStop(0, "rgba(248, 113, 113, 0.55)");
+        grad.addColorStop(1, "rgba(248, 113, 113, 0.05)");
+      } else {
+        grad.addColorStop(0, "rgba(253, 224, 71, 0.36)");
+        grad.addColorStop(1, "rgba(253, 224, 71, 0.02)");
+      }
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(sl.x, sl.y);
+      ctx.arc(sl.x, sl.y, sl.range, a1, a2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Crisp edge lines for readability
+      ctx.strokeStyle = sl.detected ? "rgba(248, 113, 113, 0.7)" : "rgba(253, 224, 71, 0.45)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(sl.x, sl.y);
+      ctx.lineTo(sl.x + Math.cos(a1) * sl.range, sl.y + Math.sin(a1) * sl.range);
+      ctx.moveTo(sl.x, sl.y);
+      ctx.lineTo(sl.x + Math.cos(a2) * sl.range, sl.y + Math.sin(a2) * sl.range);
+      ctx.stroke();
+
+      // Ceiling turret housing
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.arc(sl.x, sl.y - 6, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = sl.detected ? "#f87171" : "#fbbf24";
+      ctx.beginPath();
+      ctx.arc(sl.x, sl.y, 7, 0, Math.PI * 2);
+      ctx.fill();
     }
     ctx.restore();
   }
