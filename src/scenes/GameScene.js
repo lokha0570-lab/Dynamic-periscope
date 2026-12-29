@@ -12,6 +12,7 @@ export class GameScene {
     this.levelNum = params.level || 1;
     this.level = this.levelNum === 2 ? new Level2() : new Level1();
     this.player = new Submersible(this.level.spawn.x, this.level.spawn.y);
+    this.game.audio.startAmbience();
     this.cameraX = 0;
     this.cameraY = 0;
     this.time = 0;
@@ -30,6 +31,7 @@ export class GameScene {
     const { input, scenes, width, height } = this.game;
 
     if (input.wasPressed(["KeyP", "Escape"])) {
+      this.game.audio.updateMovementSound(0);
       this.game.audio.playClick();
       scenes.push("pause");
       return;
@@ -48,6 +50,10 @@ export class GameScene {
     if (hitHazard || spottedHit) {
       this.game.audio.playHit();
     }
+
+    // Modulate underwater propeller sound by player speed
+    const speedRatio = Math.hypot(this.player.vx, this.player.vy) / this.player.maxSpeed;
+    this.game.audio.updateMovementSound(speedRatio);
 
     // Ambient bubbles
     for (const b of this.bubbles) {
@@ -109,6 +115,10 @@ export class GameScene {
         won: false,
       });
     }
+  }
+
+  exit() {
+    this.game.audio.updateMovementSound(0);
   }
 
   render(ctx) {
