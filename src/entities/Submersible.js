@@ -11,6 +11,8 @@ export class Submersible {
     this.facing = 1;
     this.tilt = 0;
     this.hull = 3;
+    this.torque = 0; // 0..1 environmental pressure / drive load
+    this.overloaded = false;
     this.invulnTimer = 0;
     this.propPhase = 0;
   }
@@ -117,14 +119,35 @@ export class Submersible {
       }
     }
 
-    // Apply gentle current vent forces (non-lethal directional push)
+    // Apply gentle current vent forces & calculate environmental torque load
+    let inCurrent = false;
+    let fightingCurrent = false;
     if (level.currents) {
       for (const c of level.currents) {
         if (this.x > c.x && this.x < c.x + c.w && this.y > c.y && this.y < c.y + c.h) {
           this.vx += c.fx * dt;
           this.vy += c.fy * dt;
+          inCurrent = true;
+          if ((ax * c.fx + ay * c.fy) < 0) fightingCurrent = true;
         }
       }
+    }
+
+    // Torque responds to depth pressure, active currents, and flywheel load
+    const depthPressure = Math.max(0, (this.y - level.wallThickness) / (level.height - level.wallThickness * 2)) * 0.25;
+    const flywheelLoad = level.flywheel && level.flywheel.engaged && level.flywheel.angularVel > 0.2 ? 0.42 : 0;
+    const currentLoad = fightingCurrent ? 0.55 : inCurrent ? 0.28 : 0;
+    const targetLoad = Math.min(1, depthPressure + currentLoad + flywheelLoad);
+
+    const rate = targetLoad > this.torque ? 0.9 : 0.65;
+    this.torque += (targetLoad - this.torque) * Math.min(1, dt * rate * 2.2);
+    this.overloaded = this.torque >= 0.78;
+
+    // Slight underwater resistance when torque is high
+    if (this.overloaded) {
+      const resist = Math.pow(0.95, dt * 60);
+      this.vx *= resist;
+      this.vy *= resist;
     }
 
     // Check turbine hazard collision

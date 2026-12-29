@@ -1,20 +1,48 @@
 export class HUD {
   render(ctx, width, height, state) {
-    const { levelLabel, hull, progress, elapsed, muted, level, player, visibility = 0, isExposed = false } = state;
+    const {
+      levelLabel,
+      hull,
+      torque = 0,
+      overloaded = false,
+      progress,
+      elapsed,
+      muted,
+      level,
+      player,
+      visibility = 0,
+      isExposed = false,
+    } = state;
 
     ctx.save();
     ctx.font = "600 13px ui-monospace, SFMono-Regular, Menlo, monospace";
 
-    // Top-left panel: Level & Hull
+    // Top-left panel: Level, Hull & Torque Meter
     ctx.fillStyle = "rgba(2, 6, 23, 0.72)";
-    ctx.fillRect(14, 12, 230, 56);
+    ctx.fillRect(14, 12, 230, 82);
     ctx.strokeStyle = "rgba(56, 189, 248, 0.4)";
-    ctx.strokeRect(14, 12, 230, 56);
+    ctx.strokeRect(14, 12, 230, 82);
 
     ctx.fillStyle = "#38bdf8";
     ctx.fillText(levelLabel, 26, 34);
     ctx.fillStyle = hull > 1 ? "#4ade80" : "#f87171";
-    ctx.fillText(`HULL   ${"●".repeat(hull)}${"○".repeat(Math.max(0, 3 - hull))}`, 26, 56);
+    ctx.fillText(`HULL   ${"●".repeat(hull)}${"○".repeat(Math.max(0, 3 - hull))}`, 26, 54);
+
+    // Responsive Torque / Pressure bar
+    const tw = 204;
+    const th = 12;
+    const tx = 26;
+    const ty = 66;
+    ctx.fillStyle = "rgba(15, 23, 42, 0.9)";
+    ctx.fillRect(tx, ty, tw, th);
+    ctx.fillStyle = overloaded ? "#ef4444" : torque >= 0.45 ? "#f59e0b" : "#38bdf8";
+    ctx.fillRect(tx + 1, ty + 1, (tw - 2) * Math.max(0, Math.min(1, torque)), th - 2);
+    ctx.strokeStyle = "rgba(148, 163, 184, 0.4)";
+    ctx.strokeRect(tx, ty, tw, th);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillText(`TORQUE ${Math.round(torque * 100)}%${overloaded ? " • HIGH" : ""}`, tx + 4, ty + 9);
+    ctx.font = "600 13px ui-monospace, SFMono-Regular, Menlo, monospace";
 
     // Top-right panel: Progress & Time
     ctx.fillStyle = "rgba(2, 6, 23, 0.72)";

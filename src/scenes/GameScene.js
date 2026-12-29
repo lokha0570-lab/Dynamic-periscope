@@ -137,6 +137,8 @@ export class GameScene {
     this.hud.render(ctx, width, height, {
       levelLabel: "LVL 1: HYDRO FACILITY",
       hull: this.player.hull,
+      torque: this.player.torque,
+      overloaded: this.player.overloaded,
       progress,
       elapsed: this.time,
       muted: this.game.audio.muted,
