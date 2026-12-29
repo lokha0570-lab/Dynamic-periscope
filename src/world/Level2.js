@@ -67,43 +67,70 @@ export class Level2 extends Level1 {
       ],
     };
 
-    // Sentry patrols guarding Lower Lane B
+    // Coordinated Sentry Patrols in BOTH split lanes (offset timing)
     this.sentries = [
+      // Upper Lane A sentry
+      {
+        x1: 580, y1: 195,
+        x2: 800, y2: 195,
+        x: 580, y: 195,
+        speed: 92,
+        dir: 1,
+        facing: 1,
+        range: 165,
+        halfAngle: 0.3,
+        detected: false,
+      },
+      // Lower Lane B sentries (opposing phase)
       {
         x1: 860, y1: 470,
         x2: 1160, y2: 470,
         x: 860, y: 470,
-        speed: 85,
+        speed: 96,
         dir: 1,
         facing: 1,
         range: 175,
-        halfAngle: 0.32,
+        halfAngle: 0.31,
         detected: false,
       },
       {
         x1: 1520, y1: 580,
         x2: 1840, y2: 580,
         x: 1840, y: 580,
-        speed: 90,
+        speed: 100,
         dir: -1,
         facing: -1,
         range: 180,
-        halfAngle: 0.32,
+        halfAngle: 0.31,
         detected: false,
       },
     ];
 
-    // Sweeping spotlight in Upper Lane A
+    // Coordinated Rotating Spotlights covering BOTH split lanes (tighter timing)
     this.sweepingLights = [
+      // Upper Lane A spotlight (mounted on ceiling)
       {
         x: 1560,
         y: 66,
-        range: 310,
-        halfAngle: 0.2,
+        range: 315,
+        halfAngle: 0.19,
         baseAngle: Math.PI / 2,
-        swing: 0.65,
-        speed: 0.9,
-        phase: 0.4,
+        swing: 0.68,
+        speed: 1.15,
+        phase: 0.0,
+        angle: Math.PI / 2,
+        detected: false,
+      },
+      // Lower Lane B spotlight (mounted under central bulkhead, opposing phase)
+      {
+        x: 1120,
+        y: 398,
+        range: 285,
+        halfAngle: 0.19,
+        baseAngle: Math.PI / 2,
+        swing: 0.62,
+        speed: 1.15,
+        phase: Math.PI,
         angle: Math.PI / 2,
         detected: false,
       },
