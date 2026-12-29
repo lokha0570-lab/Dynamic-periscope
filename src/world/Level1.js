@@ -41,16 +41,16 @@ export class Level1 {
 
     // Animated hydroelectric turbines (hazard zones with rotating blades)
     this.turbines = [
-      { x: 890, y: 175, radius: 74, speed: 2.4, angle: 0, label: "T-01" },
-      { x: 1120, y: 545, radius: 80, speed: -2.1, angle: 1.1, label: "T-02" },
-      { x: 1690, y: 470, radius: 86, speed: 2.7, angle: 0.5, label: "T-03" },
+      { x: 890, y: 175, radius: 70, speed: 2.0, angle: 0, label: "T-01" },
+      { x: 1120, y: 550, radius: 74, speed: -1.8, angle: 1.1, label: "T-02" },
+      { x: 1690, y: 475, radius: 78, speed: 2.2, angle: 0.5, label: "T-03" },
     ];
 
     // Water current vents (non-lethal flow hazards that push the craft)
     this.currents = [
-      { x: 520, y: 200, w: 90, h: 190, fx: 0, fy: 115, label: "FLOW" },
-      { x: 1410, y: 260, w: 120, h: 160, fx: -95, fy: 0, label: "FLOW" },
-      { x: 1840, y: 110, w: 90, h: 210, fx: 0, fy: 125, label: "FLOW" },
+      { x: 520, y: 200, w: 90, h: 190, fx: 0, fy: 90, label: "FLOW" },
+      { x: 1410, y: 260, w: 120, h: 160, fx: -75, fy: 0, label: "FLOW" },
+      { x: 1840, y: 110, w: 90, h: 210, fx: 0, fy: 95, label: "FLOW" },
     ];
 
     // Painted facility landmarks for instant spatial orientation
@@ -66,11 +66,11 @@ export class Level1 {
       {
         x: 740,
         y: 66,
-        range: 340,
-        halfAngle: 0.22,
+        range: 325,
+        halfAngle: 0.2,
         baseAngle: Math.PI / 2,
-        swing: 0.65,
-        speed: 1.05,
+        swing: 0.62,
+        speed: 0.85,
         phase: 0,
         angle: Math.PI / 2,
         detected: false,
@@ -78,11 +78,11 @@ export class Level1 {
       {
         x: 1690,
         y: 66,
-        range: 360,
-        halfAngle: 0.2,
+        range: 340,
+        halfAngle: 0.19,
         baseAngle: Math.PI / 2,
-        swing: 0.72,
-        speed: 0.9,
+        swing: 0.68,
+        speed: 0.78,
         phase: 1.8,
         angle: Math.PI / 2,
         detected: false,
@@ -181,15 +181,15 @@ export class Level1 {
 
     if (typeof this.visibility !== "number") this.visibility = 0;
     if (inAnyBeam) {
-      this.visibility = Math.min(1, this.visibility + 1.35 * dt);
+      this.visibility = Math.min(1, this.visibility + 1.05 * dt);
       if (this.visibility >= 1 && player && player.invulnTimer <= 0) {
         player.hull = Math.max(0, player.hull - 1);
-        player.invulnTimer = 1.4;
-        this.visibility = 0.35;
+        player.invulnTimer = 1.6;
+        this.visibility = 0.25;
         spottedHit = true;
       }
     } else {
-      this.visibility = Math.max(0, this.visibility - 0.9 * dt);
+      this.visibility = Math.max(0, this.visibility - 1.0 * dt);
     }
     this.isExposed = inAnyBeam;
 
@@ -236,8 +236,8 @@ export class Level1 {
         fw.angularVel = Math.min(fw.maxAngularVel, fw.angularVel + 12.5 * dt);
       }
     }
-    // Natural rotational damping
-    fw.angularVel = Math.max(0, fw.angularVel - 0.85 * dt);
+    // Natural rotational damping (gentle coast-down so gate stays open long enough to pass)
+    fw.angularVel = Math.max(0, fw.angularVel - 0.45 * dt);
     fw.angle += fw.angularVel * dt;
 
     // Drive sluice gate from flywheel rotation
