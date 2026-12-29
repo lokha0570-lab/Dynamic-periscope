@@ -36,7 +36,11 @@ export class GameScene {
     this.time += dt;
     const spinPressed = input.isDown(["KeyE", "Space"]);
     const prismDir = (input.isDown("KeyE") ? 1 : 0) - (input.isDown("KeyQ") ? 1 : 0);
-    const spottedHit = this.level.update(dt, this.player, spinPressed, prismDir);
+    const toggleCircuit = input.wasPressed("KeyF");
+    const spottedHit = this.level.update(dt, this.player, spinPressed, prismDir, toggleCircuit);
+    if (toggleCircuit && this.level.circuit && this.level.circuit.solved) {
+      this.game.audio.playCoin();
+    }
 
     const hitHazard = this.player.update(dt, input, this.level);
     if (hitHazard || spottedHit) {

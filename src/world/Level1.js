@@ -61,6 +61,19 @@ export class Level1 {
       { x: 2070, y: 120, title: "SEC-04", sub: "AIRLOCK APPROACH" },
     ];
 
+    // Interactive Electrical Power Routing Circuit Puzzle (SEC-01 -> SEC-02)
+    this.circuit = {
+      solved: false,
+      interactRadius: 58,
+      gen: { x: 395, y: 395 },
+      relay: { x: 645, y: 395 },
+      nodes: [
+        { id: "N1", x: 455, y: 395, on: true, near: false },
+        { id: "N2", x: 520, y: 395, on: false, near: false },
+        { id: "N3", x: 585, y: 395, on: false, near: false },
+      ],
+    };
+
     // Predictable Sentry Patrol Drones (clear dashed path + forward vision cone)
     this.sentries = [
       {
@@ -175,9 +188,22 @@ export class Level1 {
     }
   }
 
-  update(dt, player = null, spinPressed = false, prismDir = 0) {
+  update(dt, player = null, spinPressed = false, prismDir = 0, toggleCircuit = false) {
     for (const t of this.turbines) {
       t.angle += t.speed * dt;
+    }
+
+    // Update interactive electrical circuit puzzle
+    if (this.circuit) {
+      let allOn = true;
+      for (const node of this.circuit.nodes) {
+        node.near = Boolean(player && Math.hypot(player.x - node.x, player.y - node.y) <= this.circuit.interactRadius);
+        if (node.near && toggleCircuit) {
+          node.on = !node.on;
+        }
+        if (!node.on) allOn = false;
+      }
+      this.circuit.solved = allOn;
     }
 
     // Update rotating spotlight hazards & compute consistent visibility (0..1)
@@ -381,7 +407,8 @@ export class Level1 {
       this._renderObstacle(ctx, obs);
     }
 
-    // 6.5. Interactive Prism Spotlight, Flywheel Assembly & linked Sluice Gate
+    // 6.5. Interactive Circuit Puzzle, Prism Spotlight, Flywheel Assembly & linked Sluice Gate
+    this._renderCircuitPuzzle(ctx, time);
     this._renderPrismSpotlight(ctx, time);
     this._renderFlywheel(ctx, time);
     this._renderSluiceGate(ctx);
@@ -719,6 +746,100 @@ export class Level1 {
       ctx.fillRect(obs.x, obs.y, obs.w, 5);
       ctx.fillRect(obs.x, obs.y + obs.h - 5, obs.w, 5);
     }
+    ctx.restore();
+  }
+
+  _renderCircuitPuzzle(ctx, time) {
+    const c = this.circuit;
+    if (!c) return;
+    ctx.save();
+
+    // Power conduits linking GEN -> N1 -> N2 -> N3 -> RELAY
+    const pts = [c.gen, ...c.nodes, c.relay];
+    let powerActive = true;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      if (i > 0 && !c.nodes[i - 1].on) powerActive = false;
+
+      ctx.strokeStyle = powerActive ? "#4ade80" : "rgba(100, 116, 139, 0.55)";
+      ctx.lineWidth = powerActive ? 5 : 3;
+      if (powerActive) {
+        ctx.setLineDash([10, 8]);
+        ctx.lineDashOffset = -time * 48;
+      }
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Generator box
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(c.gen.x - 14, c.gen.y - 16, 28, 32);
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(c.gen.x - 14, c.gen.y - 16, 28, 32);
+    ctx.fillStyle = "#7dd3fc";
+    ctx.font = "700 9px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.textAlign = "center";
+    ctx.fillText("GEN", c.gen.x, c.gen.y + 3);
+
+    // Relay box
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(c.relay.x - 16, c.relay.y - 16, 32, 32);
+    ctx.strokeStyle = c.solved ? "#4ade80" : "#f59e0b";
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(c.relay.x - 16, c.relay.y - 16, 32, 32);
+    ctx.fillStyle = c.solved ? "#86efac" : "#fbbf24";
+    ctx.fillText(c.solved ? "LIVE" : "OUT", c.relay.x, c.relay.y + 3);
+
+    // Interactive switch nodes
+    for (const node of c.nodes) {
+      if (node.near) {
+        ctx.strokeStyle = "rgba(56, 189, 248, 0.6)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(node.x, node.y, 24, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = node.on ? "#4ade80" : "#f59e0b";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // Breaker bar (horizontal = ON, vertical = OFF)
+      ctx.strokeStyle = node.on ? "#86efac" : "#fbbf24";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      if (node.on) {
+        ctx.moveTo(node.x - 9, node.y);
+        ctx.lineTo(node.x + 9, node.y);
+      } else {
+        ctx.moveTo(node.x, node.y - 9);
+        ctx.lineTo(node.x, node.y + 9);
+      }
+      ctx.stroke();
+
+      if (node.near) {
+        ctx.fillStyle = "#38bdf8";
+        ctx.font = "700 10px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.fillText("F: SWITCH", node.x, node.y - 28);
+      }
+    }
+
+    ctx.fillStyle = c.solved ? "#4ade80" : "#fbbf24";
+    ctx.font = "700 11px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillText(
+      c.solved ? "CIRCUIT COMPLETE" : "POWER CIRCUIT: ALIGN ALL SWITCHES",
+      c.nodes[1].x,
+      c.nodes[1].y + 34
+    );
     ctx.restore();
   }
 
