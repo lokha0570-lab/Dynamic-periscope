@@ -76,10 +76,11 @@ export class Submersible {
       this.vy = Math.min(0, this.vy);
     }
 
-    // Resolve collisions against solid obstacles (handles inside-box & corner cases)
+    // Resolve collisions against solid obstacles (including closed sluice gate)
+    const solidObstacles = level.getSolidObstacles ? level.getSolidObstacles() : level.obstacles;
     let hitHazard = false;
     for (let pass = 0; pass < 2; pass++) {
-      for (const obs of level.obstacles) {
+      for (const obs of solidObstacles) {
         const closestX = Math.max(obs.x, Math.min(this.x, obs.x + obs.w));
         const closestY = Math.max(obs.y, Math.min(this.y, obs.y + obs.h));
         let dx = this.x - closestX;

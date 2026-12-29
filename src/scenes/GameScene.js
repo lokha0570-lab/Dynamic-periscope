@@ -34,7 +34,8 @@ export class GameScene {
     }
 
     this.time += dt;
-    this.level.update(dt);
+    const spinPressed = input.isDown(["KeyE", "Space"]);
+    this.level.update(dt, this.player, spinPressed);
 
     const hitHazard = this.player.update(dt, input, this.level);
     if (hitHazard) {

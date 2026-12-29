@@ -61,6 +61,27 @@ export class Level1 {
       { x: 2070, y: 120, title: "SEC-04", sub: "AIRLOCK APPROACH" },
     ];
 
+    // Interactive Flywheel Assembly linked to the Approach Sluice Gate
+    this.flywheel = {
+      x: 1845,
+      y: 355,
+      radius: 42,
+      interactRadius: 92,
+      angle: 0,
+      angularVel: 0, // rad/s
+      maxAngularVel: 9.0,
+      openThreshold: 2.2,
+      engaged: false,
+    };
+    this.sluiceGate = {
+      x: 1986,
+      y: 238,
+      w: 32,
+      closedH: 247,
+      h: 247,
+      openProgress: 0, // 0 = closed, 1 = open
+    };
+
     // Readable safe route waypoints (lit guide line + pulsing beacons)
     this.safeRoute = [
       { x: 140, y: 360 },
@@ -81,10 +102,38 @@ export class Level1 {
     }
   }
 
-  update(dt) {
+  update(dt, player = null, spinPressed = false) {
     for (const t of this.turbines) {
       t.angle += t.speed * dt;
     }
+
+    // Interactive flywheel physics
+    const fw = this.flywheel;
+    fw.engaged = false;
+    if (player) {
+      const dist = Math.hypot(player.x - fw.x, player.y - fw.y);
+      fw.engaged = dist <= fw.interactRadius;
+      if (fw.engaged && spinPressed) {
+        fw.angularVel = Math.min(fw.maxAngularVel, fw.angularVel + 12.5 * dt);
+      }
+    }
+    // Natural rotational damping
+    fw.angularVel = Math.max(0, fw.angularVel - 0.85 * dt);
+    fw.angle += fw.angularVel * dt;
+
+    // Drive sluice gate from flywheel rotation
+    const sg = this.sluiceGate;
+    const targetOpen = fw.angularVel >= fw.openThreshold ? 1 : Math.min(0.15, fw.angularVel / fw.openThreshold * 0.15);
+    sg.openProgress += (targetOpen - sg.openProgress) * Math.min(1, dt * (targetOpen > sg.openProgress ? 2.8 : 0.9));
+    sg.h = Math.max(0, sg.closedH * (1 - sg.openProgress));
+  }
+
+  /** Returns solid obstacles including the sluice gate when closed. */
+  getSolidObstacles() {
+    if (this.sluiceGate.h > 8) {
+      return [...this.obstacles, { x: this.sluiceGate.x, y: this.sluiceGate.y, w: this.sluiceGate.w, h: this.sluiceGate.h }];
+    }
+    return this.obstacles;
   }
 
   getBounds() {
@@ -142,6 +191,10 @@ export class Level1 {
       if (obs.x + obs.w < startX || obs.x > endX) continue;
       this._renderObstacle(ctx, obs);
     }
+
+    // 6.5. Interactive Flywheel Assembly & linked Sluice Gate
+    this._renderFlywheel(ctx, time);
+    this._renderSluiceGate(ctx);
 
     // 7. Exit airlock beacon
     this._renderExit(ctx, time);
@@ -364,6 +417,109 @@ export class Level1 {
       ctx.fillStyle = "rgba(245, 158, 11, 0.55)";
       ctx.fillRect(obs.x, obs.y, obs.w, 5);
       ctx.fillRect(obs.x, obs.y + obs.h - 5, obs.w, 5);
+    }
+    ctx.restore();
+  }
+
+  _renderFlywheel(ctx, time) {
+    const fw = this.flywheel;
+    const sg = this.sluiceGate;
+    const charge = Math.min(1, fw.angularVel / fw.openThreshold);
+
+    ctx.save();
+    // Power conduit line linking flywheel to sluice gate
+    ctx.strokeStyle = charge >= 1 ? "#4ade80" : "rgba(245, 158, 11, 0.55)";
+    ctx.lineWidth = 4;
+    ctx.setLineDash([10, 8]);
+    ctx.lineDashOffset = charge >= 1 ? -time * 55 : 0;
+    ctx.beginPath();
+    ctx.moveTo(fw.x, fw.y);
+    ctx.lineTo(sg.x + sg.w / 2, fw.y);
+    ctx.lineTo(sg.x + sg.w / 2, sg.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Interaction aura when player is nearby
+    if (fw.engaged) {
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(fw.x, fw.y, fw.interactRadius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.translate(fw.x, fw.y);
+
+    // Outer frame
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.arc(0, 0, fw.radius + 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Charge ring
+    ctx.strokeStyle = charge >= 1 ? "#4ade80" : "#f59e0b";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, fw.radius + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * charge);
+    ctx.stroke();
+
+    // Rotating flywheel spokes & rim
+    ctx.save();
+    ctx.rotate(fw.angle);
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(0, 0, fw.radius - 6, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = charge >= 1 ? "#86efac" : "#cbd5e1";
+    ctx.lineWidth = 5;
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(Math.PI / 2);
+      ctx.beginPath();
+      ctx.moveTo(-fw.radius + 8, 0);
+      ctx.lineTo(fw.radius - 8, 0);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Center hub
+    ctx.fillStyle = charge >= 1 ? "#22c55e" : "#f59e0b";
+    ctx.beginPath();
+    ctx.arc(0, 0, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Prompt / status label
+    ctx.textAlign = "center";
+    ctx.font = "700 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+    if (charge >= 1) {
+      ctx.fillStyle = "#4ade80";
+      ctx.fillText("GATE OPEN", 0, -fw.radius - 14);
+    } else if (fw.engaged) {
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillText("HOLD E / SPACE: SPIN", 0, -fw.radius - 14);
+    } else {
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillText("FLYWHEEL", 0, -fw.radius - 14);
+    }
+    ctx.restore();
+  }
+
+  _renderSluiceGate(ctx) {
+    const sg = this.sluiceGate;
+    if (sg.h <= 2) return;
+    ctx.save();
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(sg.x, sg.y, sg.w, sg.h);
+
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(sg.x, sg.y, sg.w, sg.h);
+
+    // Hazard diagonal bars
+    ctx.fillStyle = "rgba(245, 158, 11, 0.45)";
+    for (let y = sg.y + 12; y < sg.y + sg.h - 10; y += 26) {
+      ctx.fillRect(sg.x + 3, y, sg.w - 6, 8);
     }
     ctx.restore();
   }
