@@ -115,20 +115,6 @@ export class GameScene {
 
     ctx.restore();
 
-    // Subtle underwater vignette
-    const vig = ctx.createRadialGradient(
-      width / 2,
-      height / 2,
-      height * 0.3,
-      width / 2,
-      height / 2,
-      width * 0.65
-    );
-    vig.addColorStop(0, "rgba(2, 6, 23, 0)");
-    vig.addColorStop(1, "rgba(2, 6, 23, 0.45)");
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, width, height);
-
     // HUD
     const progress = Math.max(
       0,

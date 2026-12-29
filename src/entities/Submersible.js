@@ -76,21 +76,43 @@ export class Submersible {
       this.vy = Math.min(0, this.vy);
     }
 
-    // Resolve collisions against solid obstacles
+    // Resolve collisions against solid obstacles (handles inside-box & corner cases)
     let hitHazard = false;
-    for (const obs of level.obstacles) {
-      const closestX = Math.max(obs.x, Math.min(this.x, obs.x + obs.w));
-      const closestY = Math.max(obs.y, Math.min(this.y, obs.y + obs.h));
-      const dx = this.x - closestX;
-      const dy = this.y - closestY;
-      const distSq = dx * dx + dy * dy;
-      if (distSq < this.radius * this.radius) {
-        const dist = Math.sqrt(distSq) || 0.001;
-        const overlap = this.radius - dist;
-        this.x += (dx / dist) * overlap;
-        this.y += (dy / dist) * overlap;
-        this.vx *= 0.6;
-        this.vy *= 0.6;
+    for (let pass = 0; pass < 2; pass++) {
+      for (const obs of level.obstacles) {
+        const closestX = Math.max(obs.x, Math.min(this.x, obs.x + obs.w));
+        const closestY = Math.max(obs.y, Math.min(this.y, obs.y + obs.h));
+        let dx = this.x - closestX;
+        let dy = this.y - closestY;
+        const distSq = dx * dx + dy * dy;
+
+        if (distSq < this.radius * this.radius) {
+          if (distSq === 0) {
+            // Player center is inside the rectangle: push out along nearest edge
+            const leftPen = this.x - obs.x;
+            const rightPen = obs.x + obs.w - this.x;
+            const topPen = this.y - obs.y;
+            const bottomPen = obs.y + obs.h - this.y;
+            const minPen = Math.min(leftPen, rightPen, topPen, bottomPen);
+            if (minPen === leftPen) { this.x = obs.x - this.radius; this.vx = Math.min(0, this.vx); }
+            else if (minPen === rightPen) { this.x = obs.x + obs.w + this.radius; this.vx = Math.max(0, this.vx); }
+            else if (minPen === topPen) { this.y = obs.y - this.radius; this.vy = Math.min(0, this.vy); }
+            else { this.y = obs.y + obs.h + this.radius; this.vy = Math.max(0, this.vy); }
+          } else {
+            const dist = Math.sqrt(distSq);
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const overlap = this.radius - dist;
+            this.x += nx * overlap;
+            this.y += ny * overlap;
+            // Remove velocity component pushing into the obstacle
+            const vn = this.vx * nx + this.vy * ny;
+            if (vn < 0) {
+              this.vx -= vn * nx;
+              this.vy -= vn * ny;
+            }
+          }
+        }
       }
     }
 
@@ -113,6 +135,24 @@ export class Submersible {
           hitHazard = true;
         }
       }
+    }
+
+    // Re-clamp to playable boundaries after all obstacle & turbine pushbacks
+    if (this.x - this.radius < bounds.left) {
+      this.x = bounds.left + this.radius;
+      this.vx = Math.max(0, this.vx);
+    }
+    if (this.x + this.radius > bounds.right) {
+      this.x = bounds.right - this.radius;
+      this.vx = Math.min(0, this.vx);
+    }
+    if (this.y - this.radius < bounds.top) {
+      this.y = bounds.top + this.radius;
+      this.vy = Math.max(0, this.vy);
+    }
+    if (this.y + this.radius > bounds.bottom) {
+      this.y = bounds.bottom - this.radius;
+      this.vy = Math.min(0, this.vy);
     }
 
     return hitHazard;
