@@ -9,6 +9,7 @@ export class Submersible {
     this.drag = 0.92;
     this.maxSpeed = 280;
     this.facing = 1;
+    this.tilt = 0;
     this.hull = 3;
     this.invulnTimer = 0;
     this.propPhase = 0;
@@ -33,10 +34,16 @@ export class Submersible {
       if (ax !== 0) this.facing = ax > 0 ? 1 : -1;
     }
 
-    // Water drag
+    // Water drag & crisp micro-drift cutoff
     const dragFactor = Math.pow(this.drag, dt * 60);
     this.vx *= dragFactor;
     this.vy *= dragFactor;
+    if (ax === 0 && Math.abs(this.vx) < 2) this.vx = 0;
+    if (ay === 0 && Math.abs(this.vy) < 2) this.vy = 0;
+
+    // Smooth vertical tilt matching movement direction
+    const targetTilt = (this.vy / this.maxSpeed) * 0.22;
+    this.tilt += (targetTilt - this.tilt) * Math.min(1, dt * 10);
 
     // Clamp max speed
     const speed = Math.hypot(this.vx, this.vy);
@@ -136,6 +143,7 @@ export class Submersible {
     }
 
     ctx.scale(this.facing, 1);
+    ctx.rotate(this.tilt * this.facing);
 
     // Propeller
     const propH = 8 + Math.sin(this.propPhase) * 4;
