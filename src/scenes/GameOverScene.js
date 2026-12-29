@@ -29,13 +29,13 @@ export class GameOverScene {
     ctx.textAlign = "center";
     ctx.fillStyle = this.won ? "#4ade80" : "#f87171";
     ctx.font = "800 42px system-ui, -apple-system, sans-serif";
-    ctx.fillText(this.won ? "PATROL COMPLETE" : "MISSION ENDED", width / 2, height / 2 - 80);
+    ctx.fillText(this.won ? "AIRLOCK REACHED" : "HULL BREACHED", width / 2, height / 2 - 80);
 
     ctx.fillStyle = "#e0f2fe";
     ctx.font = "600 20px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.fillText(`FINAL SCORE : ${this.score}`, width / 2, height / 2 - 20);
-    ctx.fillText(`ENEMY SUNK  : ${this.sunk}`, width / 2, height / 2 + 16);
-    ctx.fillText(`ACCURACY    : ${accuracy}%`, width / 2, height / 2 + 52);
+    ctx.fillText(`HULL LEFT   : ${this.sunk} / 3`, width / 2, height / 2 + 16);
+    ctx.fillText(`STATUS      : ${this.won ? "CLEARED" : "FAILED"}`, width / 2, height / 2 + 52);
 
     ctx.fillStyle = "#38bdf8";
     ctx.font = "600 16px ui-monospace, SFMono-Regular, Menlo, monospace";

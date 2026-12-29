@@ -14,48 +14,45 @@ export class MenuScene {
   render(ctx) {
     const { width, height } = this.game;
 
-    // Deep ocean backdrop
     const grad = ctx.createLinearGradient(0, 0, 0, height);
-    grad.addColorStop(0, "#0f172a");
-    grad.addColorStop(0.55, "#0c4a6e");
+    grad.addColorStop(0, "#062032");
+    grad.addColorStop(0.55, "#0b3149");
     grad.addColorStop(1, "#020617");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, width, height);
 
-    // Animated sonar ring
-    const ringRadius = 110 + Math.sin(this.pulse * 1.6) * 28;
+    // Subtle sonar rings
     ctx.save();
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.25)";
+    const r = 120 + Math.sin(this.pulse * 1.5) * 24;
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.2)";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(width / 2, height / 2, ringRadius, 0, Math.PI * 2);
+    ctx.arc(width / 2, height / 2, r, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.4)";
     ctx.beginPath();
-    ctx.arc(width / 2, height / 2, 185, 0, Math.PI * 2);
+    ctx.arc(width / 2, height / 2, 195, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Title
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#7dd3fc";
+    ctx.font = "600 14px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillText("LEVEL 1  •  UNDERWATER HYDROELECTRIC FACILITY", width / 2, height / 2 - 92);
+
     ctx.fillStyle = "#e0f2fe";
     ctx.font = "800 44px system-ui, -apple-system, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("DYNAMIC PERISCOPE", width / 2, height / 2 - 48);
+    ctx.fillText("DYNAMIC PERISCOPE", width / 2, height / 2 - 42);
 
-    ctx.fillStyle = "#7dd3fc";
-    ctx.font = "500 16px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillText("PAN: A/D or Arrows   ZOOM: W/S   FIRE: Space / Click", width / 2, height / 2 + 8);
+    ctx.fillStyle = "#cbd5e1";
+    ctx.font = "500 15px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillText("Navigate past spinning turbines & concrete bulkheads", width / 2, height / 2 + 6);
+    ctx.fillText("Follow the illuminated cyan route to the Exit Airlock", width / 2, height / 2 + 30);
 
-    // Start prompt
     const alpha = 0.55 + 0.45 * Math.sin(this.pulse * 4);
     ctx.fillStyle = `rgba(56, 189, 248, ${alpha.toFixed(2)})`;
     ctx.font = "700 20px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillText("PRESS ENTER OR SPACE TO DIVE", width / 2, height / 2 + 78);
-
-    ctx.fillStyle = "rgba(148, 163, 184, 0.8)";
-    ctx.font = "500 13px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillText("Sink RED enemy vessels • Spare GREEN friendly ships", width / 2, height / 2 + 124);
+    ctx.fillText("PRESS ENTER OR SPACE TO START", width / 2, height / 2 + 92);
     ctx.restore();
   }
 }

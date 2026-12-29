@@ -1,0 +1,180 @@
+export class Submersible {
+  constructor(x, y) {
+    this.x = x;
+    this.y = y;
+    this.vx = 0;
+    this.vy = 0;
+    this.radius = 20;
+    this.accel = 720;
+    this.drag = 0.92;
+    this.maxSpeed = 280;
+    this.facing = 1;
+    this.hull = 3;
+    this.invulnTimer = 0;
+    this.propPhase = 0;
+  }
+
+  update(dt, input, level) {
+    if (this.invulnTimer > 0) this.invulnTimer -= dt;
+
+    let ax = 0;
+    let ay = 0;
+    if (input.isDown(["ArrowLeft", "KeyA"])) ax -= 1;
+    if (input.isDown(["ArrowRight", "KeyD"])) ax += 1;
+    if (input.isDown(["ArrowUp", "KeyW"])) ay -= 1;
+    if (input.isDown(["ArrowDown", "KeyS"])) ay += 1;
+
+    if (ax !== 0 || ay !== 0) {
+      const len = Math.hypot(ax, ay);
+      ax /= len;
+      ay /= len;
+      this.vx += ax * this.accel * dt;
+      this.vy += ay * this.accel * dt;
+      if (ax !== 0) this.facing = ax > 0 ? 1 : -1;
+    }
+
+    // Water drag
+    const dragFactor = Math.pow(this.drag, dt * 60);
+    this.vx *= dragFactor;
+    this.vy *= dragFactor;
+
+    // Clamp max speed
+    const speed = Math.hypot(this.vx, this.vy);
+    if (speed > this.maxSpeed) {
+      const s = this.maxSpeed / speed;
+      this.vx *= s;
+      this.vy *= s;
+    }
+
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    this.propPhase += dt * (4 + speed * 0.08);
+
+    // Constrain to playable boundaries
+    const bounds = level.getBounds();
+    if (this.x - this.radius < bounds.left) {
+      this.x = bounds.left + this.radius;
+      this.vx = Math.max(0, this.vx);
+    }
+    if (this.x + this.radius > bounds.right) {
+      this.x = bounds.right - this.radius;
+      this.vx = Math.min(0, this.vx);
+    }
+    if (this.y - this.radius < bounds.top) {
+      this.y = bounds.top + this.radius;
+      this.vy = Math.max(0, this.vy);
+    }
+    if (this.y + this.radius > bounds.bottom) {
+      this.y = bounds.bottom - this.radius;
+      this.vy = Math.min(0, this.vy);
+    }
+
+    // Resolve collisions against solid obstacles
+    let hitHazard = false;
+    for (const obs of level.obstacles) {
+      const closestX = Math.max(obs.x, Math.min(this.x, obs.x + obs.w));
+      const closestY = Math.max(obs.y, Math.min(this.y, obs.y + obs.h));
+      const dx = this.x - closestX;
+      const dy = this.y - closestY;
+      const distSq = dx * dx + dy * dy;
+      if (distSq < this.radius * this.radius) {
+        const dist = Math.sqrt(distSq) || 0.001;
+        const overlap = this.radius - dist;
+        this.x += (dx / dist) * overlap;
+        this.y += (dy / dist) * overlap;
+        this.vx *= 0.6;
+        this.vy *= 0.6;
+      }
+    }
+
+    // Check turbine hazard collision
+    for (const t of level.turbines) {
+      const dx = this.x - t.x;
+      const dy = this.y - t.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = this.radius + t.radius - 6;
+      if (dist < minDist) {
+        const nx = dx / (dist || 1);
+        const ny = dy / (dist || 1);
+        this.x = t.x + nx * (minDist + 4);
+        this.y = t.y + ny * (minDist + 4);
+        this.vx = nx * 210;
+        this.vy = ny * 210;
+        if (this.invulnTimer <= 0) {
+          this.hull = Math.max(0, this.hull - 1);
+          this.invulnTimer = 1.2;
+          hitHazard = true;
+        }
+      }
+    }
+
+    return hitHazard;
+  }
+
+  render(ctx) {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+
+    // Subtle headlight cone
+    ctx.save();
+    ctx.scale(this.facing, 1);
+    const beamGrad = ctx.createRadialGradient(18, 0, 4, 18, 0, 170);
+    beamGrad.addColorStop(0, "rgba(186, 230, 253, 0.28)");
+    beamGrad.addColorStop(1, "rgba(186, 230, 253, 0)");
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(14, -6);
+    ctx.lineTo(185, -62);
+    ctx.lineTo(185, 62);
+    ctx.lineTo(14, 6);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 12) % 2 === 0) {
+      ctx.globalAlpha = 0.45;
+    }
+
+    ctx.scale(this.facing, 1);
+
+    // Propeller
+    const propH = 8 + Math.sin(this.propPhase) * 4;
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(-26, -propH);
+    ctx.lineTo(-26, propH);
+    ctx.stroke();
+
+    // Periscope mast
+    ctx.strokeStyle = "#e2e8f0";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(2, -12);
+    ctx.lineTo(2, -24);
+    ctx.lineTo(10, -24);
+    ctx.stroke();
+
+    // Hull body
+    ctx.fillStyle = "#38bdf8";
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 24, 13, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#e0f2fe";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Viewport
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.arc(10, -1, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#bae6fd";
+    ctx.beginPath();
+    ctx.arc(11.5, -2.5, 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+}
